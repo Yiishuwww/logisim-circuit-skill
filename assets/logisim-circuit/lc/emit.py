@@ -72,7 +72,7 @@ def emit(circuit: Circuit) -> str:
         out.append('      <a name="font" val="SansSerif plain 16"/>')
         out.append('    </comp>')
     for seg in circuit.wires:
-        kind, lo, hi, fixed = seg
+        kind, lo, hi, fixed = seg[:4]
         if kind == "h":
             out.append(f'    <wire from="({lo},{fixed})" to="({hi},{fixed})"/>')
         else:
@@ -92,11 +92,15 @@ def emit_project(circuits, main=None):
 
 # ---------------------------------------------------------------- 校验
 def _point_on_seg(p, seg):
-    kind, lo, hi, fixed = seg
+    kind, lo, hi, fixed = seg[:4]
     x, y = p
     if kind == "h":
         return y == fixed and lo <= x <= hi
     return x == fixed and lo <= y <= hi
+
+
+def _tag(seg):
+    return seg[4] if len(seg) > 4 else None
 
 
 def validate(circuit: Circuit, verbose=True):
@@ -138,7 +142,7 @@ def validate(circuit: Circuit, verbose=True):
             continue
         for pname, (px, py, w, _f) in c.ports().items():
             for seg in circuit.wires:
-                kind, lo, hi, fixed = seg
+                kind, lo, hi, fixed = seg[:4]
                 if pname is None:
                     continue
                 if kind == "h" and py == fixed and lo < px < hi:
@@ -151,16 +155,20 @@ def validate(circuit: Circuit, verbose=True):
     for i in range(len(segs)):
         for j in range(i + 1, len(segs)):
             a, b = segs[i], segs[j]
+            ta, tb = _tag(a), _tag(b)
+            same_net = ta is not None and ta == tb
             if a[0] == b[0] and a[3] == b[3]:
                 if not (a[2] < b[1] or b[2] < a[1]):
-                    problems.append(f"线段重叠: {a} 与 {b}")
+                    if not same_net:
+                        problems.append(f"线段重叠: {a} 与 {b}")
                 continue
             for p in ((a[1], a[3]) if a[0] == "h" else (a[3], a[1]),
                       (a[2], a[3]) if a[0] == "h" else (a[3], a[2])):
                 if _point_on_seg(p, b) and p not in (
                         (b[1], b[3]) if b[0] == "h" else (b[3], b[1]),
                         (b[2], b[3]) if b[0] == "h" else (b[3], b[2])):
-                    problems.append(f"端点压线(短路): {a} 的端点 {p} 落在 {b} 上")
+                    if not same_net:
+                        problems.append(f"端点压线(短路): {a[:4]} 的端点 {p} 落在 {b[:4]} 上")
 
     if verbose:
         if problems:
