@@ -1,0 +1,217 @@
+# -*- coding: utf-8 -*-
+"""lc 的纯 Python 回归测试（不需要 Logisim）。
+
+运行：
+    cd assets/logisim-circuit
+    python -m unittest discover -s tests -v
+"""
+import pathlib
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import lc  # noqa: E402
+
+
+class PortGeometryTest(unittest.TestCase):
+    """端口坐标是对着 Logisim 5.0.0 的 DumpPorts 输出核验过的。"""
+
+    def check(self, name, loc, attrs, expected):
+        got = {(x - loc[0], y - loc[1], w)
+               for (x, y, w, _f) in lc.ports(name, loc, attrs).values()}
+        self.assertEqual(got, set(expected), name)
+
+    def test_register(self):
+        self.check("Register", (100, 100), {"width": 8}, [
+            (60, 30, 8), (0, 30, 8), (0, 70, 1), (30, 90, 1), (0, 50, 1)])
+
+    def test_dff(self):
+        self.check("D Flip-Flop", (300, 100), {}, [
+            (-10, 10, 1), (-10, 50, 1), (50, 10, 1), (50, 50, 1),
+            (20, 60, 1), (20, 0, 1)])
+
+    def test_counter(self):
+        self.check("Counter", (500, 100), {"width": 8}, [
+            (190, 110, 8), (0, 110, 8), (0, 80, 1), (0, 20, 1),
+            (0, 30, 1), (0, 50, 1), (0, 70, 1), (190, 50, 1)])
+        self.check("Counter", (800, 100), {"width": 16}, [
+            (200, 110, 16), (0, 110, 16), (0, 80, 1), (0, 20, 1),
+            (0, 30, 1), (0, 50, 1), (0, 70, 1), (200, 50, 1)])
+
+    def test_comparator_shifter(self):
+        self.check("Comparator", (1100, 100), {"width": 8}, [
+            (-40, -10, 8), (-40, 10, 8), (0, -10, 1), (0, 0, 1), (0, 10, 1)])
+        self.check("Shifter", (1300, 100), {"width": 8}, [
+            (-40, -10, 8), (-40, 10, 3), (0, 0, 8)])
+
+    def test_rom(self):
+        self.check("ROM", (1500, 100), {"addrWidth": 6, "dataWidth": 8}, [
+            (0, 10, 6), (240, 60, 8)])
+        self.check("ROM", (1500, 100), {"addrWidth": 6, "dataWidth": 1}, [
+            (0, 10, 6), (240, 70, 1)])
+
+    def test_decoder(self):
+        self.check("Decoder", (400, 200), {"select": 2, "enable": True,
+                                           "facing": "east", "selloc": "bl"}, [
+            (20, -40, 1), (20, -30, 1), (20, -20, 1), (20, -10, 1),
+            (0, 0, 2), (-10, 0, 1)])
+        self.check("Decoder", (600, 200), {"select": 2, "enable": True,
+                                           "facing": "west", "selloc": "tr"}, [
+            (-20, 0, 1), (-20, 10, 1), (-20, 20, 1), (-20, 30, 1),
+            (0, 0, 2), (10, 0, 1)])
+
+    def test_arithmetic_extras(self):
+        self.check("Subtractor", (200, 200), {"width": 8}, [
+            (-40, -10, 8), (-40, 10, 8), (0, 0, 8), (-20, -20, 1), (-20, 20, 1)])
+        self.check("Negator", (400, 200), {"width": 8}, [
+            (-40, 0, 8), (0, 0, 8)])
+        self.check("Multiplier", (600, 200), {"width": 8}, [
+            (-40, -10, 8), (-40, 10, 8), (0, 0, 8), (-20, -20, 8), (-20, 20, 8)])
+        self.check("Bit Extender", (1000, 200),
+                   {"in_width": 8, "out_width": 16, "type": "input"}, [
+            (0, 0, 16), (-40, 0, 8), (-20, -20, 1)])
+
+    def test_bitselector_west(self):
+        self.check("BitSelector", (600, 300),
+                   {"width": 8, "group": 2, "facing": "west", "selloc": "bl"}, [
+            (0, 0, 2), (30, 0, 8), (10, -10, 2)])
+        self.check("BitSelector", (900, 300),
+                   {"width": 8, "group": 2, "facing": "east", "selloc": "tr"}, [
+            (0, 0, 2), (-30, 0, 8), (-10, -10, 2)])
+
+    def test_ram_has_oe(self):
+        ps = lc.ports("RAM", (600, 100), {"addrWidth": 5, "dataWidth": 8})
+        self.assertIn("OE", ps)
+        self.assertEqual(ps["OE"][:3], (600, 160, 1))
+
+
+class SplitterTest(unittest.TestCase):
+    def test_default_distribution_matches_logisim(self):
+        # fanout=2, incoming=8 时 Logisim 默认是 4/4，而不是 1/7
+        self.assertEqual(lc.splitter_bits({"fanout": 2, "incoming": 8}),
+                         [0, 0, 0, 0, 1, 1, 1, 1])
+        widths = [b[2] for b in lc.splitter_branches({"fanout": 2, "incoming": 8})]
+        self.assertEqual(widths, [4, 4])
+
+    def test_spacing_and_west(self):
+        br = lc.splitter_branches({"fanout": 2, "incoming": 8, "facing": "west",
+                                   "spacing": 2})
+        self.assertEqual(br, [(-20, 10, 4), (-20, 30, 4)])
+
+    def test_none_drops_bits(self):
+        bits = lc.splitter_bits({"fanout": 1, "incoming": 4,
+                                 "bit0": 0, "bit1": 0, "bit2": "none", "bit3": "none"})
+        self.assertEqual(bits, [0, 0, -1, -1])
+
+
+def _valid_circuit():
+    c = lc.Circuit("T")
+    c.add("Pin", "A", width=8)
+    c.add("Pin", "B", width=8)
+    c.find("A").loc = (100, 100)
+    c.find("B").loc = (400, 100)
+    c.h(100, 400, 100)
+    c.net("n", ("A", "p"), ("B", "p"))
+    return c
+
+
+class ValidateTest(unittest.TestCase):
+    def test_valid(self):
+        rep = lc.validate_report(_valid_circuit())
+        self.assertEqual(rep.problems, [])
+
+    def test_disconnected(self):
+        c = _valid_circuit()
+        c.wires = []
+        c.h(100, 250, 100)
+        c.h(300, 400, 100)
+        rep = lc.validate_report(c)
+        self.assertTrue(any("未连通" in p for p in rep.problems), rep.problems)
+
+    def test_short(self):
+        c = _valid_circuit()
+        c.add("Pin", "C", width=8)
+        c.find("C").loc = (250, 200)
+        c.v(100, 200, 250)
+        c.net("n2", ("C", "p"), ("A", "p"))
+        rep = lc.validate_report(c)
+        self.assertTrue(any("短接" in p for p in rep.problems), rep.problems)
+
+    def test_wire_through_port(self):
+        c = _valid_circuit()
+        c.h(50, 450, 100)  # 穿过 B.p 的内部
+        c.net("n2", ("B", "p"), ("A", "p"))
+        rep = lc.validate_report(c)
+        self.assertTrue(any("线穿过端口" in p for p in rep.problems), rep.problems)
+
+    def test_collinear_overlap(self):
+        c = _valid_circuit()
+        c.h(200, 300, 100)   # 与已有线段正长度重叠
+        rep = lc.validate_report(c)
+        self.assertTrue(any("线段重叠" in p for p in rep.problems), rep.problems)
+
+    def test_tunnel_connects_and_width_mismatch(self):
+        c = lc.Circuit("Tun")
+        for key, loc in [("A", (100, 100)), ("B", (500, 100))]:
+            c.add("Pin", key, width=8)
+            c.find(key).loc = loc
+        c.add("Tunnel", "T1", label="T", width=8)
+        c.find("T1").loc = (200, 100)
+        c.add("Tunnel", "T2", label="T", width=8)
+        c.find("T2").loc = (400, 100)
+        c.h(100, 200, 100)
+        c.h(400, 500, 100)
+        c.net("n", ("A", "p"), ("T1", "p"), ("T2", "p"), ("B", "p"))
+        self.assertEqual(lc.validate_report(c).problems, [])
+        c.find("T2").attrs["width"] = 4
+        rep = lc.validate_report(c)
+        self.assertTrue(any("位宽不一致" in p for p in rep.problems), rep.problems)
+
+
+class EmitTest(unittest.TestCase):
+    def test_emit_is_well_formed_xml(self):
+        c = _valid_circuit()
+        text = lc.emit_project([c], main="T")
+        root = ET.fromstring(text)
+        self.assertEqual(root.tag, "project")
+        self.assertEqual([e.tag for e in root].count("circuit"), 1)
+
+    def test_rom_contents_helper(self):
+        s = lc.rom_contents([0x11, 0x22], 2, 8)
+        self.assertEqual(s, "addr/data: 2 8\n11 22")
+        s = lc.rom_contents([0xDEADBEEF], 1, 32)
+        self.assertEqual(s, "addr/data: 1 32\ndeadbeef")
+
+    def test_rom_contents_keeps_newline(self):
+        c = lc.Circuit("Rom", main=True)
+        c.add("ROM", "R", addrWidth=2, dataWidth=8,
+              contents="addr/data: 2 8\n11 22 33 44")
+        c.find("R").loc = (100, 100)
+        root = ET.fromstring(lc.emit_project([c], main="Rom"))
+        attrs = {a.get("name"): a.get("val")
+                 for a in root.find("circuit").find("comp").findall("a")}
+        self.assertIn("\n", attrs["contents"])
+        self.assertIn("11 22", attrs["contents"])
+
+    def test_place_columns_no_overlap(self):
+        c = lc.Circuit("P")
+        for key, name, attrs in [
+                ("A", "Pin", {"width": 8}),
+                ("B", "Comparator", {"width": 8}),
+                ("C", "Shifter", {"width": 8}),
+                ("D", "Register", {"width": 8}),
+                ("E", "D Flip-Flop", {}),
+                ("F", "Counter", {"width": 8})]:
+            c.add(name, key, **attrs)
+        lc.place_columns(c, [["A"], ["B"], ["C"], ["D"], ["E"], ["F"]],
+                         x0=100, y0=100, col_gap=120)
+        rep = lc.validate_report(c, connectivity=False)
+        self.assertFalse(any("重叠" in p for p in rep.problems), rep.problems)
+        for comp in c.comps:
+            self.assertEqual(comp.loc[0] % lc.GRID, 0, comp.key)
+            self.assertEqual(comp.loc[1] % lc.GRID, 0, comp.key)
+
+
+if __name__ == "__main__":
+    unittest.main()

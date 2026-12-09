@@ -1,7 +1,7 @@
 {
   "name": "dsh-skill-logisim",
-  "version": "0.1.2",
-  "description": "Build, validate and verify Logisim Evolution .circ circuits from a netlist: verified port geometry, overlap-free placement, short-circuit detection and test-vector verification.",
+  "version": "0.2.0",
+  "description": "Build, validate, verify and render Logisim Evolution .circ circuits from a netlist: verified port geometry, overlap-free placement, connectivity/short-circuit detection, test-vector verification and headless PNG export.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -23,8 +23,13 @@
     "skill",
     "logisim",
     "circuit",
-    "eda"
+    "eda",
+    "test-vector",
+    "render"
   ],
+  "scripts": {
+    "test": "python -m unittest discover -s assets/logisim-circuit/tests -v"
+  },
   "license": "MIT",
   "dsh": {
     "bundle": {

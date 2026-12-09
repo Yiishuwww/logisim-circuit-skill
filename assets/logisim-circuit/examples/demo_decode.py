@@ -71,3 +71,12 @@ if __name__ == "__main__":
     problems = lc.validate(c)
     OUT.write_text(lc.emit_project([c], main="Decode"), encoding="utf-8")
     print("wrote", OUT, "| problems:", len(problems))
+    tv = pathlib.Path(__file__).resolve().parent / "tv_decode.txt"
+    if tv.is_file():
+        try:
+            result = lc.run_test_vectors("Decode", tv, OUT)
+            print(result)
+            if not result.ok:
+                print(result.output[-1500:])
+        except FileNotFoundError as e:
+            print("（未找到 Logisim，跳过实跑验证）", e)

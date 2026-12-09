@@ -25,8 +25,8 @@ Tag 总线从拆分器往上走时，正好经过 Index 支路的**端口**，�
 ## 7. 同一 x 的多根竖线重叠
 一个网络里多个端口同 x 时，各画一根竖线会共线重叠（校验器报“线段重叠”）。合并成一根从最低端口到通道的竖线即可。
 
-## 8. 测试向量的“一步延迟”
-第 k 行输出反映第 k-1 行输入。把期望值写在同一行会全部失败——看起来像电路坏了，其实是向量写错。
+## 8. 测试向量的“一步延迟”是旧版本经验（5.0.0 已不适用）
+旧笔记说第 k 行输出反映第 k-1 行输入，于是把期望值往下挪一行。5.0.0 实测（组合译码、ALU、寄存器、计数器顺序向量）都是**同一行设置输入并检查输出**。如果失败，先看 `VerifyResult.output` 里的实际值，不要盲目加偏移。真正需要注意的是顺序向量的语义：每个 set 第一步复位，后续步先 tick 再设输入。
 
 ## 9. 引脚不能靠“贴着”元件连接
 把引脚放在端口坐标上不会连接，必须有导线。
@@ -43,3 +43,47 @@ lc.validate() 现在会报「线穿过端口（疑似短路）: ADD.Cout 在 (39
 
 ## 13. 合并器默认朝向会让线绕大圈
 把多根 1 位拼回总线时，默认（分支朝右）会把总线口留在左边、分支在右边，每条来源线都得绕回来，图上一团乱。加 `facing="west"` 反过来放即可。注意反过来后 **b0 变成最靠近 loc 的那条**（不是最远），位序要按 geometry.md 重排。
+
+## 14. Counter 的 UD/EN 极性和直觉相反
+`ud=0` 是**减计数**（0 再减 1 回绕到 max），`ud=1` 才是加计数；`en=0` 停止计数。第一次搭计数器时只接了 clk，结果输出一直在 15/14 跳，看起来像坏了。
+另外 `.circ` 里的 `max` **不会随 width 自动变大**：width=16 而 max 仍为 255 时，计数器会在 255 回绕。本库的 `Circuit.add` 会自动补 `max=2^width-1`，手写 `.circ` 时要自己写。
+
+## 15. Multiplier 的 Cin/Cout 是数据位宽
+Adder/Subtractor 的进位/借位是 1 位，但 Multiplier 的 `Cin`/`Cout` 是 `width` 位。把 1 位常量接到 `Cin` 会报位宽冲突；要接 4 位/8 位的 0。
+ROM 的 `Dout` y 坐标也随 `dataWidth` 变（1 位时下移 10px），别套用固定表。
+
+## 16. RAM 的 OE 端口藏在 y+60
+`databus="bibus"` 时 RAM 端口依次是 A(10)、str(50)、**OE(60)**、clk(70)、Din(90)、Dout(240,90)。老版本坐标表漏了 OE，横线沿 y=60 穿过时会把输出使能短到别的网络。本库已把 OE 纳入端口表，并且“线穿过端口”校验会报出来。
+
+## 17. Decoder 的 sel 和 en 在同一水平线上
+默认 east 布局：`sel` 在 `loc`，`en` 在 `loc` 左侧 10px，两个端口同一 y。从左边同时接两根水平线必然重叠/穿过 en。
+解决：sel 从上方或下方竖直进线，en 从另一侧绕，别让两段共线。本库的连通性校验会直接报“网络短接”或“线穿过端口”。
+
+## 18. Splitter 默认不是轮流分位
+没写 `bitK` 时，Logisim 默认把输入位按**连续块**分给分支（fanout=2、incoming=8 → 4/4），不是 0/1/0/1 轮流。旧版 lc 的默认 `min(i, fanout-1)` 是错的，会得到 1/7。
+XML 里 `bitK` 的值是 **0 基**（0 表示 b0）；`none` 表示丢弃。`fanout` 大于实际用到的分支时会产生 0 位宽分支，校验器会提醒。
+
+## 19. Tunnel 同名是全局相连，不是“局部别名”
+同名 `label` 的 Tunnel 在整张电路里就是同一网络。两个局部网段用不同 `net()` 名字、但接同名 Tunnel，是正常写法，校验器**不会**误报短路；如果确实想让它们独立，改 label。
+反过来，Tunnel 的 `width` 必须一致：1 位时钟和 4 位总线不能用同一个 label。
+
+## 20. test-vector 失败时退出码仍是 0
+Logisim 5.0.0 在向量失败、向量格式错误、甚至电路名找不到时都返回 0，只看 `$?` 会以为通过。必须解析输出里的 `Passed : N, Failed : M`（中文「通过：N，失败：M」）。`lc.run_test_vectors` 已经这样做。
+
+## 21. test-vector 不能 headless
+`-Djava.awt.headless=true` 会让 test-vector 模式在 `MenuFile.<init>` 抛 `HeadlessException`。必须用有显示环境的 Java 运行（Windows 正常桌面即可；Linux 无显示器用 `xvfb-run`）。
+相反，**PNG 导出**可以 headless，但渲染器要显式 `System.exit(0)`，否则 AWT 事件线程会让 JVM 挂住。
+
+## 22. ROM contents 的换行必须是 `&#10;`
+`contents` 属性的格式是两行：`addr/data: A D` + 十六进制字。XML 属性里的普通换行会被解析器规范成空格，Logisim 的 `parse` 找不到第一行换行就得到空内容。本库的 `xesc` 会把换行写成 `&#10;`，直接用 `lc.rom_contents(...)` 最稳。
+
+## 23. appearance 不是随便写的
+Register/Counter/DFF/RAM/ROM 的端口坐标取决于 `appearance="logisim_evolution"`；写成 `classic` 或省略而机器默认是 classic 时，端口位置完全不同，生成的文件“能打开但线全悬空”。本库对这几个元件强制/校验 evolution 外观。
+Pin 的 `appearance="NewPins"` 是 Pin 专用值，别写到别的元件上（会被忽略，但容易误导）。
+
+## 24. 引脚可以 10px 间距排列
+Decoder/ROM 输出常常 10px 一根。引脚图形本身高 20px，按包围盒严格互检会误报“元件重叠”。本库把 Pin 的防重叠盒缩到端口附近，允许这种常规画法；其他元件仍严格检查。
+
+## 25. RAM 是同步读，volatile 初值是 U
+默认 `trigger="rising"`、`asyncread=false`：地址变化后 `Dout` 要到下一个上升沿才更新。顺序向量里换地址后不能立刻期望新数据；例如 addr0 读 0x55、addr1 读 0xAA，切回 addr0 的那一步 `Dout` 仍是 0xAA，再给一个上升沿才变回 0x55。
+另外 volatile RAM 上电内容是 `U`（未知），不是 0。第一步输出写 `<DC>`，需要确定初值就用 `type="nonvolatile"` 并在 Logisim 里写入后保存。

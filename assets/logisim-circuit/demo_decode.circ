@@ -23,13 +23,13 @@
     <a name="circuit" val="Decode"/>
     <a name="circuitnamedboxfixedsize" val="true"/>
     <a name="simulationFrequency" val="1.0"/>
-    <comp lib="0" loc="(130,150)" name="Pin">
+    <comp lib="0" loc="(120,140)" name="Pin">
       <a name="width" val="32"/>
       <a name="radix" val="16"/>
       <a name="label" val="I"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(360,210)" name="Splitter">
+    <comp lib="0" loc="(340,210)" name="Splitter">
       <a name="fanout" val="6"/>
       <a name="incoming" val="32"/>
       <a name="bit0" val="0"/>
@@ -64,9 +64,8 @@
       <a name="bit29" val="5"/>
       <a name="bit30" val="5"/>
       <a name="bit31" val="5"/>
-      <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(360,320)" name="Splitter">
+    <comp lib="0" loc="(340,310)" name="Splitter">
       <a name="fanout" val="2"/>
       <a name="incoming" val="32"/>
       <a name="bit0" val="0"/>
@@ -101,51 +100,50 @@
       <a name="bit29" val="1"/>
       <a name="bit30" val="1"/>
       <a name="bit31" val="1"/>
-      <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(580,150)" name="Pin">
+    <comp lib="0" loc="(560,140)" name="Pin">
       <a name="width" val="6"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="funct"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(620,240)" name="Pin">
+    <comp lib="0" loc="(600,220)" name="Pin">
       <a name="width" val="5"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="shamt"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(660,330)" name="Pin">
+    <comp lib="0" loc="(640,300)" name="Pin">
       <a name="width" val="5"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="rd"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(700,420)" name="Pin">
+    <comp lib="0" loc="(680,380)" name="Pin">
       <a name="width" val="5"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="rt"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(740,510)" name="Pin">
+    <comp lib="0" loc="(720,460)" name="Pin">
       <a name="width" val="5"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="rs"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(780,600)" name="Pin">
+    <comp lib="0" loc="(760,540)" name="Pin">
       <a name="width" val="6"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
       <a name="label" val="op"/>
       <a name="appearance" val="NewPins"/>
     </comp>
-    <comp lib="0" loc="(820,690)" name="Pin">
+    <comp lib="0" loc="(800,620)" name="Pin">
       <a name="width" val="16"/>
       <a name="type" val="output"/>
       <a name="facing" val="west"/>
@@ -156,22 +154,23 @@
       <a name="text" val="图 1  指令译码：op[31:26] rs[25:21] rt[20:16] rd[15:11] shamt[10:6] funct[5:0] / imm[15:0]"/>
       <a name="font" val="SansSerif plain 16"/>
     </comp>
-    <wire from="(130,150)" to="(340,150)"/>
-    <wire from="(340,150)" to="(340,320)"/>
-    <wire from="(340,210)" to="(360,210)"/>
-    <wire from="(340,320)" to="(360,320)"/>
-    <wire from="(380,150)" to="(580,150)"/>
-    <wire from="(380,160)" to="(620,160)"/>
-    <wire from="(620,160)" to="(620,240)"/>
-    <wire from="(380,170)" to="(660,170)"/>
-    <wire from="(660,170)" to="(660,330)"/>
-    <wire from="(380,180)" to="(700,180)"/>
-    <wire from="(700,180)" to="(700,420)"/>
-    <wire from="(380,190)" to="(740,190)"/>
-    <wire from="(740,190)" to="(740,510)"/>
-    <wire from="(380,200)" to="(780,200)"/>
-    <wire from="(780,200)" to="(780,600)"/>
-    <wire from="(380,300)" to="(820,300)"/>
-    <wire from="(820,300)" to="(820,690)"/>
+    <wire from="(120,140)" to="(320,140)"/>
+    <wire from="(320,140)" to="(320,310)"/>
+    <wire from="(320,210)" to="(340,210)"/>
+    <wire from="(320,310)" to="(340,310)"/>
+    <wire from="(360,150)" to="(560,150)"/>
+    <wire from="(560,140)" to="(560,150)"/>
+    <wire from="(360,160)" to="(600,160)"/>
+    <wire from="(600,160)" to="(600,220)"/>
+    <wire from="(360,170)" to="(640,170)"/>
+    <wire from="(640,170)" to="(640,300)"/>
+    <wire from="(360,180)" to="(680,180)"/>
+    <wire from="(680,180)" to="(680,380)"/>
+    <wire from="(360,190)" to="(720,190)"/>
+    <wire from="(720,190)" to="(720,460)"/>
+    <wire from="(360,200)" to="(760,200)"/>
+    <wire from="(760,200)" to="(760,540)"/>
+    <wire from="(360,290)" to="(800,290)"/>
+    <wire from="(800,290)" to="(800,620)"/>
   </circuit>
 </project>
