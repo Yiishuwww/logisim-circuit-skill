@@ -1,7 +1,8 @@
-// dsh-skill-logisim bundle patch
-//
-// A bundle patch is a top-level YAML array of loader rows. This bundle adds
-// one host row: the Cordis plugin that registers the `logisim-circuit` skill.
+# dsh-skill-logisim bundle patch
+#
+# A bundle patch is a top-level YAML array of loader rows.
+# This bundle inserts one host row: the Cordis plugin that registers the
+# logisim-circuit skill.
 - insert:
     - id: skill-logisim
       name: 'dsh-skill-logisim'
