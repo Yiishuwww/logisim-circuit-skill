@@ -16,6 +16,7 @@ from pathlib import Path
 from .verify import ASSET_ROOT, find_java, find_logisim_jar
 
 RENDER_DIR = ASSET_ROOT / "tools" / "render"
+PREFS_JAR = ASSET_ROOT / "tools" / "prefs.jar"
 
 
 def render_project(circ_file, out_dir, scale=2.0, *, jar=None, java=None, timeout=90):
@@ -31,9 +32,14 @@ def render_project(circ_file, out_dir, scale=2.0, *, jar=None, java=None, timeou
 
     jar_path = find_logisim_jar(jar)
     java_exe = find_java(java)
-    cp = os.pathsep.join([str(RENDER_DIR), str(jar_path)])
-    cmd = [java_exe, "-Djava.awt.headless=true", "-cp", cp,
-           "RenderCirc", str(circ), str(out), str(scale)]
+    cp_parts = [str(RENDER_DIR)]
+    if PREFS_JAR.is_file():
+        cp_parts.append(str(PREFS_JAR))
+    cp_parts.append(str(jar_path))
+    cp = os.pathsep.join(cp_parts)
+    cmd = [java_exe, "-Djava.awt.headless=true",
+           "-Djava.util.prefs.PreferencesFactory=MemPrefsFactory",
+           "-cp", cp, "RenderCirc", str(circ), str(out), str(scale)]
     try:
         proc = subprocess.run(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
