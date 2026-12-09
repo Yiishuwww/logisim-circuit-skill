@@ -132,6 +132,20 @@ def validate(circuit: Circuit, verbose=True):
         if len(ws) > 1:
             problems.append(f"位宽冲突: 网络 {nname} 上出现 {sorted(ws)}")
 
+    # 4.5) 线穿过某个端口（不是端点，而是从中间穿过）——Logisim 会把它连上
+    for c in circuit.comps:
+        if c.name == "Text":
+            continue
+        for pname, (px, py, w, _f) in c.ports().items():
+            for seg in circuit.wires:
+                kind, lo, hi, fixed = seg
+                if pname is None:
+                    continue
+                if kind == "h" and py == fixed and lo < px < hi:
+                    problems.append(f"线穿过端口（疑似短路）: {c.key}.{pname} 在 ({px},{py})")
+                elif kind == "v" and px == fixed and lo < py < hi:
+                    problems.append(f"线穿过端口（疑似短路）: {c.key}.{pname} 在 ({px},{py})")
+
     # 5) 线段之间的短路（共线重叠 / 端点压在别的线上）
     segs = circuit.wires
     for i in range(len(segs)):
