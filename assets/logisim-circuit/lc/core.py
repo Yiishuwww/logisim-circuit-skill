@@ -36,17 +36,25 @@ def _w(rule, attrs, comp_name=None):
 
 
 def splitter_branches(attrs):
-    """返回 [(dx, dy, width)]，b0 在最上方。"""
+    """返回 [(dx, dy, width)]。
+
+    facing="east"（默认）：分支在右侧，b0 在最上方（dy = -10 × fanout）。
+    facing="west"：分支翻到左侧，b0 在最上方（dy = +10），实测见 flip 探针。
+    """
     fanout = int(attrs.get("fanout", 2))
     incoming = int(attrs.get("incoming", 2))
     bits = []
     for i in range(incoming):
         v = attrs.get(f"bit{i}")
         bits.append(-1 if v == "none" else (min(i, fanout - 1) if v is None else int(v)))
+    west = str(attrs.get("facing", "east")).lower() in ("west", "left")
     out = []
     for k in range(fanout):
         w = sum(1 for b in bits if b == k)
-        out.append((20, -10 * (fanout - k), w))
+        if west:
+            out.append((-20, 10 * (k + 1), w))
+        else:
+            out.append((20, -10 * (fanout - k), w))
     return out
 
 
@@ -59,9 +67,10 @@ def ports(name, loc, attrs):
         facing = attrs.get("facing", "east" if attrs.get("type") != "output" else "west")
         P["p"] = (x, y, w, facing)
     elif name == "Splitter":
-        P["in"] = (x, y, int(attrs.get("incoming", 2)), "west")
+        west = str(attrs.get("facing", "east")).lower() in ("west", "left")
+        P["in"] = (x, y, int(attrs.get("incoming", 2)), "east" if west else "west")
         for k, (dx, dy, w) in enumerate(splitter_branches(attrs)):
-            P[f"b{k}"] = (x + dx, y + dy, w, "east")
+            P[f"b{k}"] = (x + dx, y + dy, w, "west" if west else "east")
     elif name == "RAM":
         aw, dw = int(attrs.get("addrWidth", 5)), int(attrs.get("dataWidth", 8))
         P.update({
@@ -123,6 +132,8 @@ def bounds(name, loc, attrs):
         return (x - 10, y - 10, x + w, y + 10)
     if name == "Splitter":
         fanout = int(attrs.get("fanout", 2))
+        if str(attrs.get("facing", "east")).lower() in ("west", "left"):
+            return (x - 30, y - 10, x + 10, y + 10 * fanout + 10)
         return (x - 10, y - 10 * fanout - 10, x + 30, y + 10)
     if name == "RAM":
         return (x, y, x + RAM_W, y + 200)
