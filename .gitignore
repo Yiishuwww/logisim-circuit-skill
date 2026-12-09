@@ -1,0 +1,6 @@
+﻿__pycache__/
+*.pyc
+*.circ
+!assets/**/*.circ
+node_modules/
+.DS_Store

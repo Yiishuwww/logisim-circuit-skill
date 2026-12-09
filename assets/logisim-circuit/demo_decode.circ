@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project source="5.0.0" version="1.0">
+  This file is intended to be loaded by Logisim-evolution v5.0.0(https://github.com/logisim-evolution/).
+
+  <lib desc="#Wiring" name="0">
+    <tool name="Pin">
+      <a name="appearance" val="classic"/>
+    </tool>
+  </lib>
+  <lib desc="#Gates" name="1"/>
+  <lib desc="#Plexers" name="2"/>
+  <lib desc="#Arithmetic" name="3"/>
+  <lib desc="#Memory" name="5"/>
+  <lib desc="#Base" name="9"/>
+  <main name="Decode"/>
+  <options>
+    <a name="gateUndefined" val="ignore"/>
+    <a name="simlimit" val="1000"/>
+    <a name="simrand" val="0"/>
+  </options>
+  <circuit name="Decode">
+    <a name="appearance" val="logisim_evolution"/>
+    <a name="circuit" val="Decode"/>
+    <a name="circuitnamedboxfixedsize" val="true"/>
+    <a name="simulationFrequency" val="1.0"/>
+    <comp lib="0" loc="(130,150)" name="Pin">
+      <a name="width" val="32"/>
+      <a name="radix" val="16"/>
+      <a name="label" val="I"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(360,210)" name="Splitter">
+      <a name="fanout" val="6"/>
+      <a name="incoming" val="32"/>
+      <a name="bit0" val="0"/>
+      <a name="bit1" val="0"/>
+      <a name="bit2" val="0"/>
+      <a name="bit3" val="0"/>
+      <a name="bit4" val="0"/>
+      <a name="bit5" val="0"/>
+      <a name="bit6" val="1"/>
+      <a name="bit7" val="1"/>
+      <a name="bit8" val="1"/>
+      <a name="bit9" val="1"/>
+      <a name="bit10" val="1"/>
+      <a name="bit11" val="2"/>
+      <a name="bit12" val="2"/>
+      <a name="bit13" val="2"/>
+      <a name="bit14" val="2"/>
+      <a name="bit15" val="2"/>
+      <a name="bit16" val="3"/>
+      <a name="bit17" val="3"/>
+      <a name="bit18" val="3"/>
+      <a name="bit19" val="3"/>
+      <a name="bit20" val="3"/>
+      <a name="bit21" val="4"/>
+      <a name="bit22" val="4"/>
+      <a name="bit23" val="4"/>
+      <a name="bit24" val="4"/>
+      <a name="bit25" val="4"/>
+      <a name="bit26" val="5"/>
+      <a name="bit27" val="5"/>
+      <a name="bit28" val="5"/>
+      <a name="bit29" val="5"/>
+      <a name="bit30" val="5"/>
+      <a name="bit31" val="5"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(360,320)" name="Splitter">
+      <a name="fanout" val="2"/>
+      <a name="incoming" val="32"/>
+      <a name="bit0" val="0"/>
+      <a name="bit1" val="0"/>
+      <a name="bit2" val="0"/>
+      <a name="bit3" val="0"/>
+      <a name="bit4" val="0"/>
+      <a name="bit5" val="0"/>
+      <a name="bit6" val="0"/>
+      <a name="bit7" val="0"/>
+      <a name="bit8" val="0"/>
+      <a name="bit9" val="0"/>
+      <a name="bit10" val="0"/>
+      <a name="bit11" val="0"/>
+      <a name="bit12" val="0"/>
+      <a name="bit13" val="0"/>
+      <a name="bit14" val="0"/>
+      <a name="bit15" val="0"/>
+      <a name="bit16" val="1"/>
+      <a name="bit17" val="1"/>
+      <a name="bit18" val="1"/>
+      <a name="bit19" val="1"/>
+      <a name="bit20" val="1"/>
+      <a name="bit21" val="1"/>
+      <a name="bit22" val="1"/>
+      <a name="bit23" val="1"/>
+      <a name="bit24" val="1"/>
+      <a name="bit25" val="1"/>
+      <a name="bit26" val="1"/>
+      <a name="bit27" val="1"/>
+      <a name="bit28" val="1"/>
+      <a name="bit29" val="1"/>
+      <a name="bit30" val="1"/>
+      <a name="bit31" val="1"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(580,150)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="funct"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(620,240)" name="Pin">
+      <a name="width" val="5"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="shamt"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(660,330)" name="Pin">
+      <a name="width" val="5"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="rd"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(700,420)" name="Pin">
+      <a name="width" val="5"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="rt"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(740,510)" name="Pin">
+      <a name="width" val="5"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="rs"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(780,600)" name="Pin">
+      <a name="width" val="6"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="op"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="0" loc="(820,690)" name="Pin">
+      <a name="width" val="16"/>
+      <a name="type" val="output"/>
+      <a name="facing" val="west"/>
+      <a name="label" val="imm"/>
+      <a name="appearance" val="NewPins"/>
+    </comp>
+    <comp lib="9" loc="(120,60)" name="Text">
+      <a name="text" val="图 1  指令译码：op[31:26] rs[25:21] rt[20:16] rd[15:11] shamt[10:6] funct[5:0] / imm[15:0]"/>
+      <a name="font" val="SansSerif plain 16"/>
+    </comp>
+    <wire from="(130,150)" to="(340,150)"/>
+    <wire from="(340,150)" to="(340,320)"/>
+    <wire from="(340,210)" to="(360,210)"/>
+    <wire from="(340,320)" to="(360,320)"/>
+    <wire from="(380,150)" to="(580,150)"/>
+    <wire from="(380,160)" to="(620,160)"/>
+    <wire from="(620,160)" to="(620,240)"/>
+    <wire from="(380,170)" to="(660,170)"/>
+    <wire from="(660,170)" to="(660,330)"/>
+    <wire from="(380,180)" to="(700,180)"/>
+    <wire from="(700,180)" to="(700,420)"/>
+    <wire from="(380,190)" to="(740,190)"/>
+    <wire from="(740,190)" to="(740,510)"/>
+    <wire from="(380,200)" to="(780,200)"/>
+    <wire from="(780,200)" to="(780,600)"/>
+    <wire from="(380,300)" to="(820,300)"/>
+    <wire from="(820,300)" to="(820,690)"/>
+  </circuit>
+</project>
