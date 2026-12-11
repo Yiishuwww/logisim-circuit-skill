@@ -80,6 +80,27 @@ class PortGeometryTest(unittest.TestCase):
                    {"width": 8, "group": 2, "facing": "east", "selloc": "tr"}, [
             (0, 0, 2), (-30, 0, 8), (-10, -10, 2)])
 
+    def test_multiplexer_wide_select5(self):
+        # 32:1 MUX 的输入从 -160 开始，不是从 -20 开始
+        ps = lc.ports("Multiplexer", (1800, 700),
+                      {"select": 5, "width": 32})
+        self.assertEqual(ps["in0"][:3], (1760, 540, 32))
+        self.assertEqual(ps["in31"][:3], (1760, 850, 32))
+        self.assertEqual(ps["sel"][:3], (1780, 860, 5))
+        self.assertEqual(ps["out"][:3], (1800, 700, 32))
+        self.assertEqual(lc.bounds("Multiplexer", (1800, 700),
+                                   {"select": 5, "width": 32}),
+                         (1760, 530, 1800, 870))
+
+    def test_multiplexer_select3(self):
+        ps = lc.ports("Multiplexer", (1100, 300), {"select": 3, "width": 32})
+        self.assertEqual(ps["in0"][:3], (1060, 260, 32))
+        self.assertEqual(ps["in7"][:3], (1060, 330, 32))
+        self.assertEqual(ps["sel"][:3], (1080, 340, 3))
+        self.assertEqual(lc.bounds("Multiplexer", (1100, 300),
+                                   {"select": 3, "width": 32}),
+                         (1060, 250, 1100, 350))
+
     def test_ram_has_oe(self):
         ps = lc.ports("RAM", (600, 100), {"addrWidth": 5, "dataWidth": 8})
         self.assertIn("OE", ps)

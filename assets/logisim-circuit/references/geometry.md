@@ -138,8 +138,10 @@ A/B/S 为 `width`；Adder/Subtractor 的进位/借位是 1 位，**Multiplier �
 
 ## Multiplexer
 - `select=1`：`in0 (-30,-10)`、`in1 (-30,10)`、`sel (-20,20)`、`out (0,0)`。
-- `select=2`：`in0..3` 在 `(-40, -20+10i)`，`sel (-20,20)`，`out (0,0)`。
-- 本库不建模 `enable` 端口；需要使能时用 `enable=false`（默认）。
+- `select>=2`（wide，size=40）：`N = 2^select`，`in_i (-40, -5N+10i)`，`sel (-20, 5N)`，`out (0,0)`。
+  - 例：`select=2` 的输入是 -20,-10,0,10；`select=5` 的输入从 **-160** 到 +150，`sel` 在 +160。
+  - 包围盒：40×`10N+20`，即 y 从 `-5N-10` 到 `+5N+10`。
+- 本库不建模 `enable` / `selloc=tr` / 非 east 朝向；这些情况会明确报错。
 
 ## Decoder
 - `N = 2^select` 个输出，`out0..out(N-1)`；`sel` 在 `loc`；`en` 在 `loc` 左侧 10px（east）。

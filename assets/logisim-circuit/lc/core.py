@@ -307,16 +307,32 @@ def ports(name, loc, attrs):
         })
 
     elif name == "Multiplexer":
+        facing = str(attrs.get("facing", "east")).strip().lower()
+        if facing != "east":
+            raise ValueError("本库的 Multiplexer 只支持 facing=east")
+        if _bool(attrs.get("enable", False)):
+            raise ValueError("Multiplexer 的 enable 端口暂不支持（请用 enable=false）")
+        selloc = str(attrs.get("selloc", "bl")).strip().lower()
+        if selloc not in ("bl",):
+            raise ValueError("Multiplexer 暂只支持 selloc=bl")
+        size = _int(attrs.get("size", 40))
+        if size != 40:
+            raise ValueError("Multiplexer 暂只支持 size=40（wide）")
         selb = _int(attrs.get("select", 1))
+        if selb < 1:
+            raise ValueError("Multiplexer.select 必须 >= 1")
         w = _int(attrs.get("width", 1))
-        if selb == 1:
+        n = 1 << selb
+        if n == 2:
             P.update({"in0": (x - 30, y - 10, w, "west"),
                       "in1": (x - 30, y + 10, w, "west")})
+            P["sel"] = (x - 20, y + 20, selb, "south")
         else:
-            n = 1 << selb
+            # Logisim 的 wide MUX：输入从 -5N 开始，每 10px 一个；sel 在 +5N
+            dy0 = -5 * n
             for i in range(n):
-                P[f"in{i}"] = (x - 40, y - 20 + 10 * i, w, "west")
-        P["sel"] = (x - 20, y + 20, selb, "south")
+                P[f"in{i}"] = (x - 40, y + dy0 + 10 * i, w, "west")
+            P["sel"] = (x - 20, y + 5 * n, selb, "south")
         P["out"] = (x, y, w, "east")
 
     elif name == "Decoder":
@@ -454,8 +470,11 @@ def bounds(name, loc, attrs):
 
     if name == "Multiplexer":
         selb = _int(attrs.get("select", 1))
-        h = 40 if selb == 1 else 20 * (1 << selb) + 20
-        return (x - 40, y - h // 2 - 10, x + 20, y + h // 2 + 10)
+        n = 1 << selb
+        if n == 2:
+            return (x - 30, y - 20, x, y + 20)
+        # wide MUX：宽度 40，高度 10N+20，输入从 -5N 到 +5N-10
+        return (x - 40, y - 5 * n - 10, x, y + 5 * n + 10)
 
     if name == "Decoder":
         facing = str(attrs.get("facing", "east")).strip().lower()
