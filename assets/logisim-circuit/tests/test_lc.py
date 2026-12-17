@@ -234,5 +234,132 @@ class EmitTest(unittest.TestCase):
             self.assertEqual(comp.loc[1] % lc.GRID, 0, comp.key)
 
 
+def _adder_block():
+    child = lc.Circuit("AdderBlock")
+    child.add("Pin", "A", width=8, label="A")
+    child.find("A").loc = (100, 100)
+    child.add("Pin", "B", width=8, label="B")
+    child.find("B").loc = (100, 140)
+    child.add("Pin", "S", width=8, type="output", facing="west", label="S")
+    child.find("S").loc = (500, 120)
+    app = child.set_appearance(anchor=(0, 0))
+    app.rect(0, 0, 180, 80, fill="#ffe599", stroke="#000000", stroke_width=2)
+    app.text(90, 40, "Adder8", size=18, bold=True)
+    app.port("A", 0, 20)
+    app.port("B", 0, 40)
+    app.port("S", 180, 30)
+    return child
+
+
+def _top_with(child):
+    top = lc.Circuit("Top", main=True)
+    top.add("Pin", "A", width=8, label="A")
+    top.find("A").loc = (100, 220)
+    top.add("Pin", "B", width=8, label="B")
+    top.find("B").loc = (100, 240)
+    top.add("Pin", "S", width=8, type="output", facing="west", label="S")
+    top.find("S").loc = (750, 230)
+    top.add_subcircuit("U1", child)
+    top.find("U1").loc = (400, 200)
+    top.h(100, 400, 220)
+    top.h(100, 400, 240)
+    top.h(580, 750, 230)
+    top.net("A", ("A", "p"), ("U1", "A"))
+    top.net("B", ("B", "p"), ("U1", "B"))
+    top.net("S", ("U1", "S"), ("S", "p"))
+    return top
+
+
+class CustomAppearanceTest(unittest.TestCase):
+    def test_subcircuit_ports_and_bounds(self):
+        child = _adder_block()
+        top = _top_with(child)
+        u1 = top.find("U1")
+        ps = u1.ports()
+        self.assertEqual(ps["A"][:3], (400, 220, 8))
+        self.assertEqual(ps["B"][:3], (400, 240, 8))
+        self.assertEqual(ps["S"][:3], (580, 230, 8))
+        self.assertEqual(u1.bbox(), (400, 200, 580, 280))
+        self.assertEqual(lc.validate_report(top).problems, [])
+
+    def test_emit_custom_appearance_xml(self):
+        child = _adder_block()
+        top = _top_with(child)
+        root = ET.fromstring(lc.emit_project([top, child], main="Top"))
+        circuits = {c.get("name"): c for c in root.findall("circuit")}
+        self.assertEqual(set(circuits), {"Top", "AdderBlock"})
+        # 父电路里的实例：无 lib 属性，name 是子电路名
+        comp = [c for c in circuits["Top"].findall("comp") if c.get("name") == "AdderBlock"][0]
+        self.assertIsNone(comp.get("lib"))
+        self.assertEqual(comp.get("loc"), "(400,200)")
+        # 子电路 appearance 必须为 custom，并带 <appear>
+        child_el = circuits["AdderBlock"]
+        attrs = {a.get("name"): a.get("val") for a in child_el.findall("a")}
+        self.assertEqual(attrs.get("appearance"), "custom")
+        appear = child_el.find("appear")
+        self.assertIsNotNone(appear)
+        self.assertEqual(len(appear.findall("rect")), 1)
+        self.assertEqual(len(appear.findall("text")), 1)
+        self.assertEqual(len(appear.findall("circ-port")), 3)
+        self.assertIsNotNone(appear.find("circ-anchor"))
+        port_s = [p for p in appear.findall("circ-port") if p.get("dir") == "out"][0]
+        self.assertEqual(port_s.get("pin"), "500,120")
+        self.assertEqual(port_s.get("x"), "180")
+
+    def test_missing_exposed_pin_is_reported(self):
+        child = _adder_block()
+        child.appearance.ports = [p for p in child.appearance.ports if p.pin != "B"]
+        top = _top_with(child)
+        rep = lc.validate_report(top)
+        self.assertTrue(any("未在外观中暴露" in p for p in rep.problems), rep.problems)
+
+    def test_wrong_port_direction_is_reported(self):
+        child = _adder_block()
+        for p in child.appearance.ports:
+            if p.pin == "S":
+                p.dir = "in"
+        top = _top_with(child)
+        rep = lc.validate_report(top)
+        self.assertTrue(any("dir=in" in p for p in rep.problems), rep.problems)
+
+    def test_box_appearance_helper(self):
+        child = _adder_block()
+        child.appearance = None
+        app = lc.box_appearance(child, title="Adder8", fill="yellow", width=180)
+        self.assertEqual(child.appearance, app)
+        self.assertEqual(len(app.ports), 3)
+        top = _top_with(child)
+        u1 = top.find("U1")
+        # 输入在左、输出在右；端口是 10 的倍数
+        for p in app.ports:
+            self.assertEqual(p.x % 10, 0)
+            self.assertEqual(p.y % 10, 0)
+        self.assertNotEqual(u1.ports()["S"][0], u1.ports()["A"][0])
+        self.assertEqual(lc.validate_report(top).problems, [])
+
+    def test_extra_shapes_serialize(self):
+        child = _adder_block()
+        app = child.appearance
+        app.line(0, 0, 180, 0, stroke="blue", stroke_width=2)
+        app.ellipse(20, 60, 8, 8, fill="red", stroke="black")
+        app.polygon([(140, 50), (160, 60), (140, 70)], fill="green")
+        app.polyline([(10, 70), (30, 70)], stroke="#123456")
+        root = ET.fromstring(lc.emit_project([_top_with(child), child], main="Top"))
+        appear = root.findall("circuit")[1].find("appear")
+        for tag in ("ellipse", "polygon", "polyline", "rect", "text"):
+            self.assertIsNotNone(appear.find(tag), tag)
+        # Logisim 5.0.0 的 <line> 在自定义外观绘制时会 NPE，本库用 <polyline> 代替
+        self.assertIsNone(appear.find("line"))
+        lines = [p for p in appear.findall("polyline") if p.get("stroke") == "#0000ff"]
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0].get("stroke-width"), "2")
+
+    def test_missing_child_in_project(self):
+        child = _adder_block()
+        top = _top_with(child)
+        with self.assertRaises(ValueError):
+            lc.emit_project([top], main="Top")
+
+
 if __name__ == "__main__":
     unittest.main()

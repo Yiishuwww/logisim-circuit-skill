@@ -32,9 +32,10 @@ assets/logisim-circuit/
   SKILL.md                       # skill 正文（模型看到的内容）
   references/geometry.md         # 元件端口坐标表（含新元件）
   references/workflow.md         # 构建→校验→验证→出图 流程
-  references/pitfalls.md         # 26 个真实踩过的坑
+  references/pitfalls.md         # 30 个真实踩过的坑
   lc/                            # Python 引擎
-    core.py                      #   几何 / 布局 / 自动布线
+    core.py                      #   几何 / 布局 / 自动布线 / 子电路黑盒
+    appearance.py                #   自定义外观 <appear>（彩色方块/文字/端口）
     emit.py                      #   .circ 输出 / 连通性校验
     verify.py                    #   test-vector 真跑
     render.py                    #   headless PNG 导出
@@ -45,6 +46,7 @@ assets/logisim-circuit/
   examples/demo_alu.py           # 4 位 ALU（新元件综合示例）
   examples/demo_seq.py           # 触发器 + 计数器（Tunnel 时钟）
   examples/demo_ram.py           # RAM 同步读写
+  examples/demo_custom_appearance.py  # 自定义外观 + 子电路黑盒
   examples/tv_*.txt              # 对应测试向量
   tests/test_lc.py               # 纯 Python 回归测试
 ```
@@ -58,9 +60,10 @@ python examples/demo_decode.py     # 校验 + 生成 + 4/4 向量验证
 python examples/demo_alu.py        # 校验 + 生成 + 8/8 向量验证
 python examples/demo_seq.py        # 时序示例，8/8 顺序向量验证
 python examples/demo_ram.py        # RAM 读写示例，6/6 顺序向量验证
+python examples/demo_custom_appearance.py   # 自定义外观/子电路，4/4 验证 + PNG
 ```
 
-生成的 `.circ` 可以直接用 Logisim 打开。四个示例分别在 logisim-evolution 5.0.0 上跑 test-vector 通过 4/4、8/8、8/8、6/6。
+生成的 `.circ` 可以直接用 Logisim 打开。五个示例分别在 logisim-evolution 5.0.0 上跑 test-vector 通过 4/4、8/8、8/8、6/6、4/4。
 
 ## 验证与出图
 
@@ -125,6 +128,7 @@ plugin_manager install_bundle <本仓库路径>
 | 正交连线 | ✅ 显式网格线段；⚠️ 自动布线（`lc.route`）在密集扇出下仍会放弃 |
 | 位宽 / 短路 / 悬空 / 穿端口校验 | ✅ `lc.validate()` |
 | 电气连通性 | ✅ 同一网络必须连通；不同网络不能暗中相连 |
+| 自定义外观 / 子电路黑盒 | ✅ `<appear>` 彩色方块/文字/端口 + `<comp name="子电路">`；`lc.Appearance` / `lc.box_appearance` |
 | Tunnel / 同名网标 | ✅ 端口、宽度、连通性、短路语义 |
 | Logisim 真跑验证 | ✅ test-vector + prefs 垫片，自动解析结果 |
 | 无界面 PNG | ✅ `lc.render_project` / `python -m lc.render` |
@@ -151,6 +155,7 @@ python -m unittest discover -s tests -v
 - [x] test-vector 验证自动化（`lc.run_test_vectors`）
 - [x] 无界面导出 PNG（`lc.render`）
 - [x] 真正的电气连通性校验（含 Tunnel）
+- [x] 子电路黑盒 + 自定义外观（`<appear>` 彩色方块/文字/端口）
 - [ ] 自动布线换成通道布线 + 交叉最小化，支持密集扇出
 - [ ] 支持 RAM 的 line/byte-enable 变体、Shift Register
 - [ ] 驱动引脚后的无界面截图（RenderShot）

@@ -3,6 +3,7 @@
 from .core import (Circuit, Comp, Net, place_columns, route, ports, bounds,
                    splitter_bits, splitter_branches, normalize_selloc,
                    rom_contents, GRID)
+from .appearance import Appearance, AppearancePort, Shape, box_appearance
 from .emit import (emit_project, emit, validate, validate_report,
                    ValidationReport, TOOL_LIB)
 
@@ -37,6 +38,7 @@ def render_project(*args, **kwargs):
 __all__ = [
     "Circuit", "Comp", "Net", "place_columns", "route", "ports", "bounds",
     "splitter_bits", "splitter_branches", "normalize_selloc", "rom_contents", "GRID",
+    "Appearance", "AppearancePort", "Shape", "box_appearance",
     "emit_project", "emit", "validate", "validate_report", "ValidationReport",
     "TOOL_LIB",
     "find_logisim_jar", "find_java", "run_test_vectors", "verify_circuit",

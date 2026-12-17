@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .core import Circuit, Comp, splitter_bits, normalize_selloc, GRID
+from .core import (Circuit, Comp, splitter_bits, normalize_selloc,
+                   subcircuit_port_defs, GRID)
 
 LIB = {
     "Wiring": 0,
@@ -83,6 +84,20 @@ def _coord(v):
 
 
 def _emit_comp(c: Comp) -> str:
+    if c.name == "Subcircuit":
+        if c.circuit is None:
+            raise ValueError(f"Subcircuit {c.key} 没有引用子电路")
+        if c.loc is None:
+            raise ValueError(f"元件 {c.key} 尚未布局（loc 为空）")
+        lx, ly = _coord(c.loc[0]), _coord(c.loc[1])
+        attrs = dict(c.attrs)
+        out = [f'    <comp loc="({lx},{ly})" name="{xesc(c.circuit.name)}">']
+        for k, v in attrs.items():
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(k)):
+                raise ValueError(f"元件 {c.key} 的属性名不合法：{k!r}")
+            out.append(f'      <a name="{k}" val="{_attr_val(v)}"/>')
+        out.append('    </comp>')
+        return "\n".join(out)
     if c.name not in TOOL_LIB:
         raise ValueError(f"未支持的元件 {c.name}")
     if c.loc is None:
@@ -124,13 +139,90 @@ def _emit_comp(c: Comp) -> str:
     return "\n".join(out)
 
 
+def _paint(fill, stroke, stroke_width=1):
+    parts = [f'fill="{fill if fill else "none"}"',
+             f'stroke="{stroke if stroke else "none"}"']
+    if stroke and stroke_width and int(stroke_width) != 1:
+        parts.append(f'stroke-width="{int(stroke_width)}"')
+    return parts
+
+
+def _shape_xml(shape) -> str:
+    a = shape.attrs
+    if shape.kind == "rect":
+        parts = [f'x="{a["x"]}"', f'y="{a["y"]}"',
+                 f'width="{a["width"]}"', f'height="{a["height"]}"']
+        if a.get("rx"):
+            parts += [f'rx="{a["rx"]}"', f'ry="{a.get("ry", a["rx"])}"']
+        parts += _paint(a.get("fill"), a.get("stroke"), a.get("stroke_width", 1))
+        return "<rect " + " ".join(parts) + "/>"
+    if shape.kind == "ellipse":
+        parts = [f'cx="{a["cx"]}"', f'cy="{a["cy"]}"',
+                 f'rx="{a["rx"]}"', f'ry="{a["ry"]}"']
+        parts += _paint(a.get("fill"), a.get("stroke"), a.get("stroke_width", 1))
+        return "<ellipse " + " ".join(parts) + "/>"
+    if shape.kind == "line":
+        # Logisim 5.0.0 的 Line.paint 在自定义外观里以 gesture=null 调用会 NPE，
+        # 因此输出等价的 <polyline>，渲染更安全。
+        parts = [f'points="{a["x1"]},{a["y1"]} {a["x2"]},{a["y2"]}"',
+                 f'stroke="{a.get("stroke") or "#000000"}"', 'fill="none"']
+        if int(a.get("stroke_width", 1)) != 1:
+            parts.append(f'stroke-width="{int(a["stroke_width"])}"')
+        return "<polyline " + " ".join(parts) + "/>"
+    if shape.kind in ("polygon", "polyline"):
+        pts = " ".join(f"{x},{y}" for x, y in a["points"])
+        parts = [f'points="{pts}"']
+        if shape.kind == "polygon":
+            parts += _paint(a.get("fill"), a.get("stroke"), a.get("stroke_width", 1))
+        else:
+            parts += [f'stroke="{a.get("stroke") or "#000000"}"', 'fill="none"']
+            if int(a.get("stroke_width", 1)) != 1:
+                parts.append(f'stroke-width="{int(a["stroke_width"])}"')
+        return f"<{shape.kind} " + " ".join(parts) + "/>"
+    if shape.kind == "text":
+        text_anchor = {"start": "start", "middle": "middle", "end": "end"}[a["halign"]]
+        baseline = {"top": "top", "middle": "central", "bottom": "bottom"}[a["valign"]]
+        parts = [f'x="{a["x"]}"', f'y="{a["y"]}"',
+                 f'fill="{a["fill"]}"', f'font-family="{xesc(a["font_family"])}"',
+                 f'font-size="{a["font_size"]}"']
+        if a.get("bold"):
+            parts.append('font-weight="bold"')
+        if a.get("italic"):
+            parts.append('font-style="italic"')
+        parts.append(f'text-anchor="{text_anchor}"')
+        parts.append(f'dominant-baseline="{baseline}"')
+        return "<text " + " ".join(parts) + ">" + xesc(a["text"]) + "</text>"
+    raise ValueError(f"未知外观形状：{shape.kind}")
+
+
+def _emit_appearance(circuit: Circuit) -> str:
+    app = circuit.appearance
+    defs = subcircuit_port_defs(circuit)
+    pins = {c.key: c for c in circuit.comps if c.name == "Pin"}
+    ax, ay = app.anchor
+    out = ["    <appear>"]
+    for shape in app.shapes:
+        out.append("      " + _shape_xml(shape))
+    out.append(f'      <circ-anchor facing="{app.facing}" x="{ax}" y="{ay}"/>')
+    for d in defs:
+        pin = pins[d["pin"]]
+        px, py = _coord(pin.loc[0]), _coord(pin.loc[1])
+        out.append(f'      <circ-port dir="{d["dir"]}" pin="{px},{py}" '
+                   f'x="{d["x"]}" y="{d["y"]}"/>')
+    out.append("    </appear>")
+    return "\n".join(out)
+
+
 def emit(circuit: Circuit) -> str:
     name = xesc(circuit.name)
+    custom = getattr(circuit, "appearance", None) is not None
     out = [f'  <circuit name="{name}">',
-           '    <a name="appearance" val="logisim_evolution"/>',
+           f'    <a name="appearance" val="{"custom" if custom else "logisim_evolution"}"/>',
            f'    <a name="circuit" val="{name}"/>',
            '    <a name="circuitnamedboxfixedsize" val="true"/>',
            '    <a name="simulationFrequency" val="1.0"/>']
+    if custom:
+        out.append(_emit_appearance(circuit))
     for c in circuit.comps:
         out.append(_emit_comp(c))
     for t in circuit.texts:
@@ -168,6 +260,15 @@ def emit_project(circuits, main=None):
     main = main or circuits[0].name
     if main not in names:
         raise ValueError(f"main='{main}' 不在电路列表中：{names}")
+    name_set = set(names)
+    for c in circuits:
+        for comp in c.comps:
+            if comp.name == "Subcircuit":
+                if comp.circuit is None:
+                    raise ValueError(f"{c.name}.{comp.key}: Subcircuit 没有引用子电路")
+                if comp.circuit.name not in name_set:
+                    raise ValueError(
+                        f"{c.name}.{comp.key}: 子电路 {comp.circuit.name!r} 不在 emit_project 的电路列表中")
     body = "\n".join(emit(c) for c in circuits)
     head = HEADER.replace("{main}", xesc(main))
     head = head.replace("</project>\n", "")

@@ -92,3 +92,16 @@ Decoder/ROM 输出常常 10px 一根。引脚图形本身高 20px，按包围盒
 宽 MUX（`size=40`）的输入端口按 `-5N + 10i` 排，N=2^select。很多实现只验证过 2:1/4:1，会把所有 select 都写成从 -20 开始；到 8:1 以上就整体偏移。
 `select=5`（32 选 1）时：输入 y = -160..150，`sel` 在 +160，包围盒 40×340。旧版 lc 的 MUX 几何在这个规模上是错的，v0.2.2 已修正。
 另外，32:1 MUX 本身就是一块很高的元件，输入脚 10px 间距是正常画法，看起来“密”不等于“重叠”。
+
+
+## 27. 同文件子电路实例没有 lib 属性
+子电路在父电路里的 XML 是 `<comp loc="(x,y)" name="AdderBlock"/>`，**不带 `lib`**（`lib` 只用于标准库/外部库）。写成 `<comp lib="0" name="AdderBlock">` 会让 Logisim 去 Wiring 库里找一个不存在的元件。子电路名要在同一工程的 `<circuit name="...">` 里存在。
+
+## 28. `<circ-port>` 的 pin 和 dir 必须和子电路 Pin 严格匹配
+`<circ-port pin="100,100" dir="in" x="0" y="20"/>` 里的 `pin` 必须是子电路那个 Pin 元件的真实 `loc`（不是任意坐标），`dir` 必须与 Pin 的 type 一致（input→in，output→out）。写错任何一个，Logisim 不报错但会**静默丢掉端口**，父电路连线就悬空。本库的 `subcircuit_port_defs` 会检查不存在/重复/方向错/漏暴露的 Pin。
+
+## 29. 自定义外观要同时写 appearance="custom" 和坐标相对 anchor
+只写 `<appear>` 但电路属性仍是 `appearance="logisim_evolution"` 时，`<appear>` 会被忽略。另外父实例的端口偏移是 `circ-port 坐标 - circ-anchor 坐标`；anchor 不是 (0,0) 时不要直接拿端口坐标当偏移。anchor 和端口坐标必须在 10 网格上。
+
+## 30. 自定义外观里的 `<line>` 会让 Logisim 5.0.0 绘制时 NPE
+Logisim 5.0.0 的 `Line.paint` 在 `gesture == null`（自定义外观绘制）时会抛 `NullPointerException`；画方块边框/分隔线请用 `<polyline>` 或细 `<rect>`。本库的 `Appearance.line()` 会自动输出等价的 `<polyline>`。

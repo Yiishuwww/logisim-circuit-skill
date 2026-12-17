@@ -182,6 +182,70 @@ A/B/S 为 `width`；Adder/Subtractor 的进位/借位是 1 位，**Multiplier �
 - 元件库 `Base`（lib="9"），属性 `text`、`font`（如 `SansSerif plain 16`）。
 - 文本里出现 `<`、`&` 必须 XML 转义；本库的 `xesc` 会处理。
 
+## 自定义外观（Appearance）与子电路黑盒（Subcircuit）
+
+子电路在父电路里以**黑盒**出现；实例 XML **没有 `lib` 属性**，名字就是子电路名：
+
+```xml
+<comp loc="(400,200)" name="AdderBlock"/>
+```
+
+`loc` 对应子电路外观里 `<circ-anchor>` 的位置。黑盒端口偏移 = 外观 `<circ-port>` 的 `(x,y)` −
+anchor 的 `(x,y)`；位宽取子电路里对应 Pin 的 `width`，方向由 Pin 的 `type` 决定
+（input → `in`，output → `out`）。
+
+子电路必须带自定义外观：
+
+```xml
+<circuit name="AdderBlock">
+  <a name="appearance" val="custom"/>
+  ...
+  <appear>
+    <rect x="0" y="0" width="180" height="80" fill="#ffe599" stroke="#000000" stroke-width="2"/>
+    <text x="90" y="40" fill="#000000" font-family="SansSerif" font-size="18"
+          font-weight="bold" text-anchor="middle" dominant-baseline="central">Adder8</text>
+    <circ-anchor facing="east" x="0" y="0"/>
+    <circ-port dir="in"  pin="100,100" x="0" y="20"/>
+    <circ-port dir="in"  pin="100,140" x="0" y="40"/>
+    <circ-port dir="out" pin="500,120" x="180" y="30"/>
+  </appear>
+  ... 普通元件/导线 ...
+</circuit>
+```
+
+- `<circ-port pin="x,y">` 里的 `pin` 必须是子电路里某个 Pin 元件的 **loc**；`dir` 必须与 Pin 的
+  输入/输出类型一致，否则 Logisim 会静默丢掉这个端口。
+- 子电路里的每一个 Pin 都必须在 `<appear>` 里被暴露；本库会检查漏暴露/方向不一致/重复端口名。
+- 外观画布（`<appear>`）是 SVG 风格：支持 `rect`（可带 `rx`/`ry` 圆角）、`ellipse`、`line`、
+  `polygon`、`polyline`、`text`（Logisim 画布还支持 `path`；本库 API 提供除 path 外的这些形状）；颜色用 `#rrggbb`，`none` 表示不填充/不描边；
+  `stroke-width` 是线宽。`text` 的 `text-anchor` 是 `start/middle/end`，
+  `dominant-baseline` 是 `top/central/bottom`。
+- anchor 和 `circ-port` 坐标必须在 10 网格上（Logisim 会 snap）。
+- 父电路里实例的包围盒 = 外观形状/端口/锚点包围盒相对 anchor 平移；本库的 `bbox()` 会加上
+  `loc`。Logisim 画矩形时会把描边宽度算进包围盒（通常多 1~2px），本库按形状坐标估算，足够做防重叠。
+
+Python API：
+
+```python
+child = lc.Circuit("AdderBlock")
+# ... 正常的 Pin / Adder / 连线 ...
+app = child.set_appearance(anchor=(0, 0))
+app.rect(0, 0, 180, 80, fill="#ffe599", stroke="#000000", stroke_width=2)
+app.text(90, 32, "Adder8", size=18, bold=True)
+app.port("A", 0, 20)       # A 是子电路里 Pin 的 key
+app.port("B", 0, 40)
+app.port("S", 180, 30)
+
+top = lc.Circuit("Top", main=True)
+top.add_subcircuit("U1", child)   # 或 c.add("Subcircuit", "U1", circuit=child)
+top.find("U1").loc = (400, 200)
+top.net("S", ("U1", "S"), ("S", "p"))
+```
+
+不想手摆端口时，可用 `lc.box_appearance(child, title="Adder8", fill="#ffe599")`：
+自动把输入 Pin 放左边、输出 Pin 放右边、标题放中间，返回 `Appearance`。
+完整示例见 `examples/demo_custom_appearance.py`。
+
 ## 库索引
 `0=Wiring 1=Gates 2=Plexers 3=Arithmetic 5=Memory 9=Base`，
 `<lib desc=... name="N"/>` 的 `N` 必须与元件里的 `lib="N"` 对应。

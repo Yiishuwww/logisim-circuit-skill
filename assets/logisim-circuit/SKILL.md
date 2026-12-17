@@ -1,6 +1,6 @@
 ---
 name: logisim-circuit
-description: Use when a task needs a Logisim Evolution (.circ) circuit built, edited, checked, or verified from a netlist or an experiment-lab requirement — placing components without overlap, routing wires orthogonally, catching width mismatches / accidental shorts / dangling or disconnected nets, proving the circuit with Logisim test vectors, and exporting PNG screenshots. Supports the common Memory/Arithmetic/Plexers/Wiring components of Logisim Evolution 5.0.0.
+description: Use when a task needs a Logisim Evolution (.circ) circuit built, edited, checked, or verified from a netlist or an experiment-lab requirement — placing components without overlap, routing wires orthogonally, catching width mismatches / accidental shorts / dangling or disconnected nets, proving the circuit with Logisim test vectors, and exporting PNG screenshots. Supports the common Memory/Arithmetic/Plexers/Wiring components of Logisim Evolution 5.0.0, plus subcircuit black boxes with custom colored appearances.
 ---
 
 # Building Logisim circuits
@@ -19,12 +19,13 @@ Coordinates in `references/geometry.md` were measured against Logisim Evolution 
 | Arithmetic | Adder, **Subtractor**, **Negator**, **Multiplier**, **Comparator**, **Shifter** |
 | Memory | RAM, **ROM**, **Register**, **D Flip-Flop**, **Counter** |
 | Base | Text |
+| 自定义 | **Subcircuit 黑盒**（同工程子电路，`<comp name="...">` 无 `lib`）+ **自定义外观 `<appear>`**（彩色矩形/文字/`circ-port`） |
 
 ## Workflow
 
 1. **Describe the circuit as a netlist** — components with attributes, and nets listing `(component, port)` pairs. Do not think about coordinates yet.
 2. **Place** with `lc.place_columns(...)` or explicit `comp.loc = (x, y)`; the placer keeps a minimum gap and guarantees no bounding-box overlap.
-3. **Wire**: prefer explicit, grid-aligned segments (`c.h(x1, x2, y)` / `c.v(y1, y2, x)`) so the drawing stays readable; `lc.route()` is available for simple fan-outs but is still beta. Use **Tunnel** components with the same `label` instead of long buses.
+3. **Wire / black boxes**: prefer explicit, grid-aligned segments (`c.h(x1, x2, y)` / `c.v(y1, y2, x)`) so the drawing stays readable; `lc.route()` is available for simple fan-outs but is still beta. Use **Tunnel** components with the same `label` instead of long buses.
 4. **Validate** with `lc.validate(circuit)` or `lc.validate_report(...)` — it reports overlapping components, width conflicts, dangling ports, collinear overlaps, wire-through-port shorts, splitter/tunnel errors, and true electrical connectivity (all ports of one net must be connected; different nets must not be silently joined).
 5. **Emit** with `lc.emit_project([...])`, then **verify** with Logisim test vectors: `python -m lc.verify <circuit> <tv> <file.circ>` (or `lc.run_test_vectors(...)`). It parses Logisim's output because the process exit code is unreliable.
 6. **Screenshot** with `python -m lc.render <file.circ> <out-dir>` (headless PNG, using Logisim's own painters).
@@ -38,6 +39,7 @@ Coordinates in `references/geometry.md` were measured against Logisim Evolution 
 - A splitter on `loc` is the single side; it works in both directions (split and combine).
 - Same-`label` Tunnels are globally connected; widths must match.
 - Register/Counter/DFF/RAM/ROM geometry assumes `appearance="logisim_evolution"`.
+- Subcircuit instances in the same project have **no `lib` attribute**: `<comp loc="..." name="ChildCircuit"/>`. Their ports come from the child's custom `<appear>`; `<circ-port pin="x,y" dir="in|out">` must point to the child Pin's real `loc` and match its input/output type, and every child Pin must be exposed. Use `lc.box_appearance(child, title=..., fill=...)` for a quick colored block.
 - Counter: `ud=1` counts up, `ud=0` counts down; `en=0` stops; `max` must be set explicitly (this library does it for you).
 - RAM with `databus="bibus"` has an **OE** port at y+60; only `line=single`, `enables=byte`, `clearpin=false`, synchronous trigger are supported.
 - Test-vector binary values must have exactly the column width; decimal values must not have leading zeros.
@@ -50,5 +52,5 @@ Coordinates in `references/geometry.md` were measured against Logisim Evolution 
 | Port coordinates, bounds, attribute names, ROM contents format | `references/geometry.md` |
 | Build → validate → verify → render loop, test-vector semantics, headless notes | `references/workflow.md` |
 | Failure modes that produced real bugs | `references/pitfalls.md` |
-| Runnable examples | `examples/demo_decode.py`, `examples/demo_alu.py`, `examples/demo_seq.py`, `examples/demo_ram.py` |
+| Runnable examples | `examples/demo_decode.py`, `examples/demo_alu.py`, `examples/demo_seq.py`, `examples/demo_ram.py`, `examples/demo_custom_appearance.py` |
 | Regression tests | `tests/test_lc.py` |

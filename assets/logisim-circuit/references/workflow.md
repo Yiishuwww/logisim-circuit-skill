@@ -30,6 +30,7 @@ c.net("A", ("A", "p"), ("D", "A"))
   未指定位分配时按 Logisim 默认的**连续块**分配。
 - **ROM**：`contents=lc.rom_contents([0x11, 0x22, ...], addrWidth, dataWidth)`。
 - **Counter**：`width` 变化时尺寸会变；本库会自动把 `max` 补成 `2^width-1`。
+- **子电路黑盒 / 自定义外观**：`top.add_subcircuit("U1", child)` + `child.set_appearance()`（或 `lc.box_appearance(child, title=..., fill=...)`）；子电路需要外观端口覆盖它的全部 Pin，详见 `references/geometry.md`。
 - **RAM** 只支持 `databus="bibus"`、`enables="byte"`、`line="single"`、
   `clearpin=false`、同步触发；其他组合会在校验时明确报错。
 
@@ -147,6 +148,7 @@ python -m lc.render demo_alu.circ out_png --scale 2
 | `examples/demo_alu.py` | 4 位 ALU：加/减/乘/移位 + 比较 + 一热码 + 零扩展，Tunnel 分发总线 | 8/8 |
 | `examples/demo_seq.py` | D 触发器 + 4 位计数器，同名 Tunnel 分发时钟，顺序向量 | 8/8 |
 | `examples/demo_ram.py` | 4 字×8 位 RAM 写入/同步读，含 volatile 初值 U | 6/6 |
+| `examples/demo_custom_appearance.py` | 黄色 `Adder8` 子电路黑盒（`<appear>` 自定义外观），父电路只看到方块 | 4/4 |
 
 运行方式（在 `assets/logisim-circuit` 下）：
 
@@ -155,6 +157,7 @@ python examples/demo_decode.py
 python examples/demo_alu.py
 python examples/demo_seq.py
 python examples/demo_ram.py
+python examples/demo_custom_appearance.py
 ```
 
 `demo_alu.py` / `demo_seq.py` 如果找得到 Logisim jar，会自动跑对应 `tv_*.txt`。

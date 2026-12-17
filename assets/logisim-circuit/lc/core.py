@@ -548,16 +548,98 @@ class Comp:
     attrs: dict = field(default_factory=dict)
     loc: tuple | None = None
     key: str = ""
+    circuit: object | None = None   # Subcircuit 引用的子电路（Circuit）
 
     def ports(self):
         if self.loc is None:
             raise ValueError(f"元件 {self.key} 尚未布局（loc 为空），请先调用 place_columns 或设置 loc")
+        if self.name == "Subcircuit":
+            return subcircuit_ports(self.circuit, self.loc)
         return ports(self.name, self.loc, self.attrs)
 
     def bbox(self):
         if self.loc is None:
             raise ValueError(f"元件 {self.key} 尚未布局（loc 为空）")
+        if self.name == "Subcircuit":
+            return subcircuit_bounds(self.circuit, self.loc)
         return bounds(self.name, self.loc, self.attrs)
+
+
+def subcircuit_pins(child):
+    """子电路里所有 Pin 的信息：{key: (label, width, dir, loc)}。"""
+    if child is None:
+        raise ValueError("Subcircuit 没有引用子电路（circuit=...）")
+    out = {}
+    for c in child.comps:
+        if c.name != "Pin":
+            continue
+        if c.loc is None:
+            raise ValueError(f"子电路 {child.name} 的 Pin {c.key} 尚未布局")
+        width = _int(c.attrs.get("width", 1))
+        is_out = str(c.attrs.get("type", "")).strip().lower() == "output"
+        label = str(c.attrs.get("label", "")).strip() or c.key
+        out[c.key] = (label, width, "out" if is_out else "in", c.loc)
+    return out
+
+
+def subcircuit_port_defs(child):
+    """校验并返回子电路外观端口定义。"""
+    if child is None:
+        raise ValueError("Subcircuit 没有引用子电路（circuit=...）")
+    app = getattr(child, "appearance", None)
+    if app is None:
+        raise ValueError(f"子电路 {child.name} 没有自定义外观（appearance）；Subcircuit 需要它")
+    if app.facing != "east":
+        raise ValueError("自定义外观目前只支持 anchor facing='east'")
+    pins = subcircuit_pins(child)
+    ax, ay = app.anchor
+    seen_pins = set()
+    seen_names = set()
+    defs = []
+    for p in app.ports:
+        if p.pin not in pins:
+            raise ValueError(f"外观端口引用了不存在的 Pin：{p.pin}")
+        if p.pin in seen_pins:
+            raise ValueError(f"Pin {p.pin} 在外观里被暴露了多次")
+        seen_pins.add(p.pin)
+        label, width, expected_dir, _loc = pins[p.pin]
+        if p.dir is not None and p.dir != expected_dir:
+            raise ValueError(
+                f"外观端口 {p.pin} 的 dir={p.dir}，但该 Pin 实际是 {expected_dir}")
+        if label in seen_names:
+            raise ValueError(f"子电路 {child.name} 的端口名重复：{label}")
+        seen_names.add(label)
+        defs.append({
+            "name": label, "pin": p.pin,
+            "offset": (p.x - ax, p.y - ay), "width": width,
+            "dir": expected_dir, "x": p.x, "y": p.y,
+        })
+    missing = [k for k in pins if k not in seen_pins]
+    if missing:
+        raise ValueError(
+            f"子电路 {child.name} 有 Pin 未在外观中暴露：{', '.join(missing)}")
+    return defs
+
+
+def subcircuit_ports(child, loc):
+    x, y = loc
+    P = {}
+    for d in subcircuit_port_defs(child):
+        dx, dy = d["offset"]
+        facing = "east" if d["dir"] == "out" else "west"
+        P[d["name"]] = (x + dx, y + dy, d["width"], facing)
+    return P
+
+
+def subcircuit_bounds(child, loc):
+    if child is None:
+        raise ValueError("Subcircuit 没有引用子电路（circuit=...）")
+    app = getattr(child, "appearance", None)
+    if app is None:
+        raise ValueError(f"子电路 {child.name} 没有自定义外观（appearance）")
+    x, y = loc
+    x0, y0, x1, y1 = app.offset_bbox()
+    return (x + x0, y + y0, x + x1, y + y1)
 
 
 @dataclass
@@ -574,11 +656,30 @@ class Circuit:
         self.texts = []
         self.nets: list[Net] = []
         self.wires = []
+        self.appearance = None   # 可选：lc.Appearance（子电路自定义外观）
+
+    def set_appearance(self, appearance=None, anchor=(0, 0)):
+        """给电路设置自定义外观；不传 appearance 时新建一个空外观。"""
+        if appearance is None:
+            from .appearance import Appearance
+            appearance = Appearance(anchor=anchor)
+        self.appearance = appearance
+        return appearance
 
     # ---- 元件 ----
     def add(self, name, key, **attrs):
         if any(c.key == key for c in self.comps):
             raise ValueError(f"元件 key 重复：{key}")
+        if name == "Subcircuit":
+            child = attrs.pop("circuit", None)
+            if child is None:
+                raise ValueError("Subcircuit 需要 circuit=子电路")
+            facing = str(attrs.pop("facing", "east")).strip().lower()
+            if facing != "east":
+                raise ValueError("Subcircuit 目前只支持 facing='east'")
+            c = Comp(name, attrs, key=key, circuit=child)
+            self.comps.append(c)
+            return c
         # 兼容写法/默认值归一
         if name == "Splitter" and "bits" in attrs:
             bits = attrs.pop("bits")
@@ -601,6 +702,10 @@ class Circuit:
         c = Comp(name, attrs, key=key)
         self.comps.append(c)
         return c
+
+    def add_subcircuit(self, key, child, **attrs):
+        """添加一个子电路黑盒实例（等价于 c.add("Subcircuit", key, circuit=child)）。"""
+        return self.add("Subcircuit", key, circuit=child, **attrs)
 
     def find(self, key):
         for c in self.comps:

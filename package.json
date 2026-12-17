@@ -1,7 +1,7 @@
 {
   "name": "dsh-skill-logisim",
-  "version": "0.2.2",
-  "description": "Build, validate, verify and render Logisim Evolution .circ circuits from a netlist: verified port geometry, overlap-free placement, connectivity/short-circuit detection, test-vector verification and headless PNG export.",
+  "version": "0.3.0",
+  "description": "Build, validate, verify and render Logisim Evolution .circ circuits from a netlist: verified port geometry, overlap-free placement, connectivity/short-circuit detection, subcircuit black boxes with custom appearances, test-vector verification and headless PNG export.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
