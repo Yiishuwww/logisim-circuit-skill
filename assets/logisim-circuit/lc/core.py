@@ -516,8 +516,12 @@ def bounds(name, loc, attrs):
 
     if name == "Tunnel":
         text = str(attrs.get("label", ""))
-        # 实际尺寸随字体变化；这里用略保守但不至于误报的估算
-        return (x - 6, y - 10, x + max(24, 8 * len(text)), y + 10)
+        w = max(24, 8 * len(text))
+        facing = str(attrs.get("facing", "west")).strip().lower()
+        # facing=west（默认）标签向右伸；facing=east 标签向左伸
+        if facing in ("east", "left"):
+            return (x - w, y - 10, x + 6, y + 10)
+        return (x - 6, y - 10, x + w, y + 10)
 
     if name == "Constant":
         return (x - 10, y - 10, x + 30, y + 10)

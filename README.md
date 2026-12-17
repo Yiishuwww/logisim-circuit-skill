@@ -32,7 +32,7 @@ assets/logisim-circuit/
   SKILL.md                       # skill 正文（模型看到的内容）
   references/geometry.md         # 元件端口坐标表（含新元件）
   references/workflow.md         # 构建→校验→验证→出图 流程
-  references/pitfalls.md         # 30 个真实踩过的坑
+  references/pitfalls.md         # 32 个真实踩过的坑
   lc/                            # Python 引擎
     core.py                      #   几何 / 布局 / 自动布线 / 子电路黑盒
     appearance.py                #   自定义外观 <appear>（彩色方块/文字/端口）

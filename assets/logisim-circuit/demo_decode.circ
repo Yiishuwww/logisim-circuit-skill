@@ -154,10 +154,10 @@
       <a name="text" val="图 1  指令译码：op[31:26] rs[25:21] rt[20:16] rd[15:11] shamt[10:6] funct[5:0] / imm[15:0]"/>
       <a name="font" val="SansSerif plain 16"/>
     </comp>
-    <wire from="(120,140)" to="(320,140)"/>
-    <wire from="(320,140)" to="(320,310)"/>
-    <wire from="(320,210)" to="(340,210)"/>
-    <wire from="(320,310)" to="(340,310)"/>
+    <wire from="(120,140)" to="(300,140)"/>
+    <wire from="(300,140)" to="(300,310)"/>
+    <wire from="(300,210)" to="(340,210)"/>
+    <wire from="(300,310)" to="(340,310)"/>
     <wire from="(360,150)" to="(560,150)"/>
     <wire from="(560,140)" to="(560,150)"/>
     <wire from="(360,160)" to="(600,160)"/>

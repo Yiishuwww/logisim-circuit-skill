@@ -105,3 +105,10 @@ Decoder/ROM 输出常常 10px 一根。引脚图形本身高 20px，按包围盒
 
 ## 30. 自定义外观里的 `<line>` 会让 Logisim 5.0.0 绘制时 NPE
 Logisim 5.0.0 的 `Line.paint` 在 `gesture == null`（自定义外观绘制）时会抛 `NullPointerException`；画方块边框/分隔线请用 `<polyline>` 或细 `<rect>`。本库的 `Appearance.line()` 会自动输出等价的 `<polyline>`。
+
+## 31. Tunnel 默认朝向让标签压在连线上
+Tunnel 默认 `facing="west"`，标签从 loc 向**右**伸。给元件左侧输入端口做 stub 时（Tunnel 在左、线向右进元件），线正好从标签框里穿过去，看起来就是“元件和连线重合”。
+规则：**Tunnel 朝向取端口 facing 的反方向**——端口 facing=west（线在左边）用 `facing="east"`；端口 facing=east（线在右边）用默认 `facing="west"`；南北同理（south 端口用 north，north 端口用 south）。`lc.validate_report` 现在会对水平连线给出 “Tunnel 标签与导线同侧重合” 提示。
+
+## 32. 导线穿过元件主体是“视觉重合”，校验器现在会提示
+Logisim 的导线从元件主体中间穿过时不会短路（只有穿过端口才会），但图会很难看。`lc.validate_report` 的 warnings 现在会提示 “导线穿过元件主体”。解决：走元件之间的通道（`place_columns` 的 `col_gap`/`row_gap` 留出通道）、用 Tunnel 缩短长线、或把内部电路封进子电路。注意：端口本身在包围盒内缩 10px 的元件（门、Decoder、宽 MUX、子电路描边）会从端口向外 1~10px 穿过自己的包围盒，本库已忽略“端点在本元件端口上”的线段，不会误报。

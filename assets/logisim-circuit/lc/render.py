@@ -58,9 +58,14 @@ def render_project(circ_file, out_dir, scale=2.0, *, jar=None, java=None, timeou
         raise RuntimeError(f"PNG 导出失败（exit {proc.returncode}）：\n{text[-2000:]}")
     paths = []
     for m in re.finditer(r"rendered .* -> (.+)$", text, re.M):
-        paths.append(Path(m.group(1).strip()))
+        p = Path(m.group(1).strip())
+        # Java 在 Windows 上按本地代码页打印路径，而这里按 UTF-8 解码 text。
+        # 项目或输出目录含中文时，stdout 路径会变成乱码（PNG 本身已正常写出）。
+        # 只接受确实存在的路径，随后用输出目录里的 PNG 兜底。
+        if p.is_file():
+            paths.append(p)
     if not paths:
-        # 兜底：按 .circ 内的 circuit 名找
+        # 兜底：按实际输出文件找（包括 stdout 路径受本地代码页影响的情况）
         for p in sorted(out.glob("*.png")):
             paths.append(p)
     if not paths:

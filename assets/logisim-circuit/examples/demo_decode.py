@@ -37,7 +37,7 @@ def build_decode():
 
     wires = []
     # I → 两个拆分器的输入：绕到左侧再水平进入，避免竖线压到分支口
-    tap = s1["in"][0] - 20          # 340，位于分支口左侧
+    tap = s1["in"][0] - 40          # 300，位于 Splitter 包围盒左侧
     wires.append(("h", I[0], tap, I[1]))
     wires.append(("v", min(I[1], s2["in"][1]), max(I[1], s2["in"][1]), tap))
     wires.append(("h", tap, s1["in"][0], s1["in"][1]))

@@ -54,6 +54,7 @@ print(report.problems, report.warnings)
 - 元件属性/几何不支持（例如 RAM 用了 `line=dual`）时给出可读错误；
 - 分线器位分配非法、0 位宽分支提醒；
 - 同名 Tunnel 位宽不一致；
+- **视觉提示（warnings）**：导线穿过元件主体、Tunnel 标签与导线同侧重合（Tunnel facing 与端口 facing 相反即可）；
 - **电气连通性**：同一网络的所有端口必须真的连在一起；不同网络不能通过导线/端口暗中相连。
   同名 Tunnel 是用户显式命名，**不算**短路；不同局部网段用不同 `net()` 名字（`A_cmp`、`A_mul`…）
   是正常写法。

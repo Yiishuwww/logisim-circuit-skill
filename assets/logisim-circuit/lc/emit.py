@@ -449,6 +449,54 @@ def validate_report(circuit: Circuit, connectivity=True, unused_ports=False) -> 
                 continue
             problems.append(f"线段重叠（可能短路）: {a[:4]} 与 {b[:4]}")
 
+    # 5.6) 视觉提示：导线穿过无关元件主体 / Tunnel 标签与同侧导线重合
+    port_points_by_key = {
+        c.key: {(int(px), int(py)) for (px, py, _w, _f) in ps.values()}
+        for c, ps in port_comps
+    }
+    for seg in circuit.wires:
+        kind, lo, hi, fixed = seg[:4]
+        if kind == "h":
+            endpoints = ((lo, fixed), (hi, fixed))
+        else:
+            endpoints = ((fixed, lo), (fixed, hi))
+        for c, _ps in port_comps:
+            if c.name in ("Tunnel", "Pin"):
+                continue
+            try:
+                x0, y0, x1, y1 = c.bbox()
+            except ValueError:
+                continue
+            if any(p in port_points_by_key.get(c.key, set()) for p in endpoints):
+                continue  # 导线端点在它自己的端口上，属于正常进线
+            if kind == "h":
+                if y0 + 1 < fixed < y1 - 1 and min(hi, x1) - max(lo, x0) > 2:
+                    warnings.append(f"导线穿过元件主体: 线段 {seg[:4]} 与 {c.key}({c.name}) {c.bbox()}")
+            else:
+                if x0 + 1 < fixed < x1 - 1 and min(hi, y1) - max(lo, y0) > 2:
+                    warnings.append(f"导线穿过元件主体: 线段 {seg[:4]} 与 {c.key}({c.name}) {c.bbox()}")
+
+    for c in circuit.comps:
+        if c.name != "Tunnel" or c.loc is None:
+            continue
+        px, py = int(c.loc[0]), int(c.loc[1])
+        facing = str(c.attrs.get("facing", "west")).strip().lower()
+        label = c.attrs.get("label", "")
+        for seg in circuit.wires:
+            kind, lo, hi, fixed = seg[:4]
+            if kind != "h" or fixed != py:
+                continue
+            if lo == px:       # 线从 Tunnel 向右走
+                if facing == "west":
+                    warnings.append(
+                        f"Tunnel 标签与导线同侧重合: {c.key}(label={label}) 在 ({px},{py})，"
+                        f"facing=west 标签向右；建议 facing='east'")
+            elif hi == px:     # 线从 Tunnel 向左走
+                if facing in ("east", "left"):
+                    warnings.append(
+                        f"Tunnel 标签与导线同侧重合: {c.key}(label={label}) 在 ({px},{py})，"
+                        f"facing=east 标签向左；建议 facing='west'")
+
     # 6) 分线器位分配
     for c, ps in port_comps:
         if c.name != "Splitter":

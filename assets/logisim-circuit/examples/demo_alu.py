@@ -32,8 +32,11 @@ def build_alu():
         comp.loc = loc
         return comp
 
-    def tun(key, loc, label, width):
-        return add("Tunnel", key, loc, label=label, width=width)
+    def tun(key, loc, label, width, facing=None):
+        kw = dict(label=label, width=width)
+        if facing is not None:
+            kw["facing"] = facing
+        return add("Tunnel", key, loc, **kw)
 
     # ---- 输入与总线分发（Tunnel 让同一信号可以接到多个运算部件） ----
     add("Pin", "A", (80, 200), width=4, label="A", radix=16)
@@ -58,33 +61,33 @@ def build_alu():
 
     # A / B 接到各运算部件
     for key, y, label in [("TA1", 90, "A"), ("TB1", 110, "B")]:
-        tun(key, (360, y), label, 4)
+        tun(key, (360, y), label, 4, facing="east")
     c.h(360, 460, 90)
     c.h(360, 460, 110)
 
-    tun("TA2", (360, 230), "A", 4)
-    tun("TB2", (360, 250), "B", 4)
+    tun("TA2", (360, 230), "A", 4, facing="east")
+    tun("TB2", (360, 250), "B", 4, facing="east")
     c.h(360, 460, 230)
     c.h(360, 460, 250)
 
-    tun("TA3", (360, 370), "A", 4)
-    tun("TB3", (360, 390), "B", 4)
+    tun("TA3", (360, 370), "A", 4, facing="east")
+    tun("TB3", (360, 390), "B", 4, facing="east")
     c.h(360, 460, 370)
     c.h(360, 460, 390)
 
-    tun("TA4", (360, 510), "A", 4)
+    tun("TA4", (360, 510), "A", 4, facing="east")
     c.h(360, 460, 510)
 
-    tun("TA5", (360, 650), "A", 4)
-    tun("TB5", (360, 670), "B", 4)
+    tun("TA5", (360, 650), "A", 4, facing="east")
+    tun("TB5", (360, 670), "B", 4, facing="east")
     c.h(360, 460, 650)
     c.h(360, 460, 670)
 
-    tun("TA6", (360, 920), "A", 4)
+    tun("TA6", (360, 920), "A", 4, facing="east")
     c.h(360, 460, 920)
 
     # B[1:0] 作为移位距离：fanout=1 的 Splitter 把低 2 位抽出来，其余位丢弃
-    tun("TB4", (220, 560), "B", 4)
+    tun("TB4", (220, 560), "B", 4, facing="east")
     add("Splitter", "SB", (280, 560), fanout=1, incoming=4,
         bit0=0, bit1=0, bit2="none", bit3="none")
     c.h(220, 280, 560)
@@ -96,9 +99,9 @@ def build_alu():
     add("Constant", "KZ", (200, 60), width=1, value=0)
     tun("TZ", (240, 60), "Z0", 1)
     c.h(200, 240, 60)
-    tun("TZ1", (320, 80), "Z0", 1)
+    tun("TZ1", (320, 80), "Z0", 1, facing="east")
     c.h(320, 480, 80)
-    tun("TZ2", (320, 220), "Z0", 1)
+    tun("TZ2", (320, 220), "Z0", 1, facing="east")
     c.h(320, 480, 220)
     # Multiplier 的 Cin 是数据位宽，需要 4 位 0
     add("Constant", "KZ4", (320, 320), width=4, value=0)
@@ -134,21 +137,21 @@ def build_alu():
 
     # ---- 4:1 MUX 选择 ----
     add("Multiplexer", "MUX", (800, 300), select=2, width=4)
-    tun("TSUM2", (640, 270), "sum", 4)
+    tun("TSUM2", (640, 270), "sum", 4, facing="east")
     c.h(640, 720, 270)
     c.v(270, 280, 720)
     c.h(720, 760, 280)
-    tun("TDIF2", (640, 290), "dif", 4)
+    tun("TDIF2", (640, 290), "dif", 4, facing="east")
     c.h(640, 760, 290)
-    tun("TMUL2", (640, 310), "mul", 4)
+    tun("TMUL2", (640, 310), "mul", 4, facing="east")
     c.h(640, 740, 310)
     c.v(300, 310, 740)
     c.h(740, 760, 300)
-    tun("TSH2", (640, 330), "sh", 4)
+    tun("TSH2", (640, 330), "sh", 4, facing="east")
     c.h(640, 750, 330)
     c.v(310, 330, 750)
     c.h(750, 760, 310)
-    tun("TOP3", (700, 350), "op", 2)
+    tun("TOP3", (700, 350), "op", 2, facing="east")
     c.h(700, 780, 350)
     c.v(320, 350, 780)
     add("Pin", "ALU", (950, 300), width=4, type="output", facing="west",

@@ -6,9 +6,12 @@
     python -m unittest discover -s tests -v
 """
 import pathlib
+import shutil
 import sys
 import unittest
+import uuid
 import xml.etree.ElementTree as ET
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import lc  # noqa: E402
@@ -359,6 +362,33 @@ class CustomAppearanceTest(unittest.TestCase):
         top = _top_with(child)
         with self.assertRaises(ValueError):
             lc.emit_project([top], main="Top")
+
+
+class RenderPathTest(unittest.TestCase):
+    def test_unusable_stdout_path_falls_back_to_written_png(self):
+        """stdout 路径乱码（如 Windows Java 本地编码）时仍返回实际写出的 PNG。"""
+        import lc.render as render_mod
+
+        # 临时目录放在源码树内，避开部分 Windows 沙箱对 TEMP 的写入限制。
+        root = (pathlib.Path(__file__).resolve().parent /
+                f".render_test_{uuid.uuid4().hex}")
+        root.mkdir()
+        self.addCleanup(shutil.rmtree, root, True)
+        circ = root / "test.circ"
+        circ.write_text("<project/>", encoding="utf-8")
+        out = root / "shots"
+        png = out / "Top.png"
+
+        def fake_run(cmd, **kwargs):
+            out.mkdir(parents=True, exist_ok=True)
+            png.write_bytes(b"\x89PNG\r\n\x1a\n")
+            return mock.Mock(returncode=0, stdout="rendered Top -> C:\\乱码\\Top.png\n")
+
+        with mock.patch.object(render_mod, "find_logisim_jar", return_value=root / "x.jar"), \
+                mock.patch.object(render_mod, "find_java", return_value="java"), \
+                mock.patch.object(render_mod.subprocess, "run", side_effect=fake_run):
+            paths = lc.render_project(circ, out, java="java", jar="x.jar")
+        self.assertEqual(paths, [png])
 
 
 if __name__ == "__main__":

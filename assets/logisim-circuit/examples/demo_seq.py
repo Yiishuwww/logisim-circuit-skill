@@ -48,7 +48,7 @@ def build_seq():
 
     # 时钟分发：T1 接输入，T2 接 DFF / Counter；同名 label 在 Logisim 里自动相连
     add("Tunnel", "T1", (240, 180), label="CLK", width=1)
-    add("Tunnel", "T2", (260, 150), label="CLK", width=1)
+    add("Tunnel", "T2", (260, 150), label="CLK", width=1, facing="east")
 
     # Counter 的固定控制输入
     add("Constant", "KLD", (400, 330), width=1, value=0)   # 不加载
